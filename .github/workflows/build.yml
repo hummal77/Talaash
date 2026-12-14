@@ -71,8 +71,15 @@ jobs:
 
       - run: flutter test
 
-      - name: Build APK
-        run: flutter build apk --release $DEFINES
+      - name: Build APK (retries if the download server is busy)
+        run: |
+          n=0
+          until flutter build apk --release $DEFINES; do
+            n=$((n+1))
+            if [ $n -ge 4 ]; then exit 1; fi
+            echo "Download server busy, retrying in 90 seconds ($n/3)..."
+            sleep 90
+          done
 
       - uses: actions/upload-artifact@v4
         with:
@@ -98,7 +105,7 @@ jobs:
   deploy-web:
     needs: app
     runs-on: ubuntu-latest
-    continue-on-error: true
+    continue-on-error: true   # needs Settings > Pages > Source: GitHub Actions
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
