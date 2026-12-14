@@ -104,24 +104,24 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       final s = _slides[i];
                       return Center(
                         child: AppCard(
-                          padding: const EdgeInsets.all(20),
-                          child: Row(children: [
+                          padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
                             Container(
-                              width: 58,
-                              height: 58,
-                              decoration: BoxDecoration(color: Brand.greenSoft, borderRadius: BorderRadius.circular(16)),
-                              child: Icon(s.$1, color: Brand.green, size: 26),
+                              width: 84,
+                              height: 84,
+                              decoration: BoxDecoration(
+                                color: Brand.greenSoft,
+                                borderRadius: BorderRadius.circular(26),
+                                border: Border.all(color: Brand.green.withValues(alpha: .25)),
+                              ),
+                              child: Icon(s.$1, color: Brand.green, size: 40),
                             ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Kicker('Step ${i + 1}', color: Brand.green),
-                                const SizedBox(height: 4),
-                                Text(s.$2, style: text.titleMedium),
-                                const SizedBox(height: 4),
-                                Text(s.$3, style: text.bodySmall),
-                              ]),
-                            ),
+                            const SizedBox(height: 20),
+                            Kicker('Step ${i + 1} of ${_slides.length}', color: Brand.green),
+                            const SizedBox(height: 8),
+                            Text(s.$2, style: text.titleLarge, textAlign: TextAlign.center),
+                            const SizedBox(height: 8),
+                            Text(s.$3, style: text.bodyMedium, textAlign: TextAlign.center),
                           ]),
                         ),
                       );
