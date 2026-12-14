@@ -7,10 +7,10 @@ import time
 from . import coach, metrics, pose, scoring
 
 
-def analyze_video(path: str, name: str = "", age=None) -> dict:
+def analyze_video(path: str, name: str = "", age=None, arm: str | None = None) -> dict:
     t0 = time.time()
     track, warnings = pose.extract(path)
-    m = metrics.compute(track)
+    m = metrics.compute(track, arm)
     result = scoring.score(m["metrics"], track.detection_rate)
     if sum(1 for s in result["sub_scores"] if s["score"] is not None) < 4:
         raise pose.VideoError(

@@ -51,28 +51,43 @@ def body_height(track: PoseTrack) -> float:
     return float(h) if h and h > 20 else track.height * 0.6
 
 
-def detect_bowling_arm(track: PoseTrack) -> tuple[str, np.ndarray]:
-    """The arm whose wrist spins fastest around the shoulder is the bowling arm."""
-    best, best_side, best_speed = -1.0, "r", None
+def detect_bowling_arm(track: PoseTrack, hint: str | None = None) -> tuple[str, np.ndarray]:
+    """Bowling arm = the arm that whips over the top fastest while ABOVE the shoulder.
+
+    The player's profile already says which arm they bowl with; when given
+    (hint = 'left' / 'right') we trust it, because the front arm also swings
+    fast during the gather and can fool the detector.
+    """
+    bh = body_height(track)
+    speeds, scores = {}, {}
     for side in ("l", "r"):
         sh = track.xy[:, KP[f"{side}_shoulder"]]
         wr = track.xy[:, KP[f"{side}_wrist"]]
-        ang = np.unwrap(np.arctan2(wr[:, 1] - sh[:, 1], wr[:, 0] - sh[:, 0]))
-        speed = np.abs(np.gradient(np.degrees(ang))) * track.fps
-        speed = np.nan_to_num(speed)
-        if speed.max() > best:
-            best, best_side, best_speed = speed.max(), side, speed
-    return best_side, best_speed
+        ang = np.unwrap(np.nan_to_num(np.arctan2(wr[:, 1] - sh[:, 1], wr[:, 0] - sh[:, 0])))
+        speed = np.nan_to_num(np.abs(np.gradient(np.degrees(ang))) * track.fps)
+        above = np.nan_to_num((sh[:, 1] - wr[:, 1]) / bh) > 0.15   # wrist well above shoulder
+        speeds[side] = speed
+        scores[side] = float(np.max(speed * above)) if above.any() else 0.0
+    if hint in ("left", "right"):
+        side = hint[0]
+    else:
+        side = max(scores, key=scores.get)
+    return side, speeds[side]
 
 
 def find_events(track: PoseTrack, side: str, speed: np.ndarray) -> dict:
     fps = track.fps
     T = track.xy.shape[0]
-    peak = int(np.argmax(speed))
-    w = max(2, int(0.25 * fps))
+    bh = body_height(track)
+    sh_y = track.xy[:, KP[f"{side}_shoulder"], 1]
+    wr_y = track.xy[:, KP[f"{side}_wrist"], 1]
+    above = np.nan_to_num((sh_y - wr_y) / bh) > 0.15
+    fast = np.where(above, speed, 0)
+    peak = int(np.argmax(fast)) if fast.max() > 0 else int(np.argmax(speed))
+    w = max(2, int(0.2 * fps))
     lo, hi = max(0, peak - w), min(T, peak + w + 1)
-    wrist_y = track.xy[lo:hi, KP[f"{side}_wrist"], 1]
-    release = lo + int(np.nanargmin(wrist_y)) if not np.all(np.isnan(wrist_y)) else peak
+    seg = wr_y[lo:hi]
+    release = lo + int(np.nanargmin(seg)) if not np.all(np.isnan(seg)) else peak
 
     front = "l" if side == "r" else "r"
     w2 = max(3, int(0.4 * fps))
@@ -85,18 +100,29 @@ def find_events(track: PoseTrack, side: str, speed: np.ndarray) -> dict:
         hits = np.where(ank_y >= thresh)[0]
         ffc = a + int(hits[0]) if len(hits) else a
 
-    # upper arm closest to horizontal before release
-    sh = track.xy[a:b, KP[f"{side}_shoulder"]]
-    el = track.xy[a:b, KP[f"{side}_elbow"]]
-    v = el - sh
-    horiz = np.abs(v[:, 1]) / (np.linalg.norm(v, axis=1) + 1e-6)
-    horiz = np.nan_to_num(horiz, nan=9.0)
-    arm_h = a + int(np.argmin(horiz))
+    # ICC window: from the moment the upper arm reaches horizontal (elbow at
+    # shoulder height) until release. Walk back from release while the elbow
+    # stays at or above shoulder level; the most-bent elbow in that window is
+    # the reference angle.
+    best, arm_h = 999.0, release
+    t = release
+    limit = max(0, release - int(0.4 * fps))
+    while t >= limit:
+        sh_p, el_p, wr_p = (track.xy[t, KP[f"{side}_{j}"]] for j in ("shoulder", "elbow", "wrist"))
+        if np.isnan(sh_p).any() or np.isnan(el_p).any() or np.isnan(wr_p).any():
+            t -= 1
+            continue
+        if el_p[1] > sh_p[1] + 0.05 * bh:   # elbow below the shoulder: window starts after this
+            break
+        ang = _angle(sh_p, el_p, wr_p)
+        if ang < best:
+            best, arm_h = ang, t
+        t -= 1
     return {"release": release, "ffc": ffc, "arm_horizontal": min(arm_h, release), "front": front}
 
 
-def compute(track: PoseTrack) -> dict:
-    side, speed = detect_bowling_arm(track)
+def compute(track: PoseTrack, arm_hint: str | None = None) -> dict:
+    side, speed = detect_bowling_arm(track, arm_hint)
     ev = find_events(track, side, speed)
     r, ffc, ah, front = ev["release"], ev["ffc"], ev["arm_horizontal"], ev["front"]
     bh = body_height(track)
@@ -107,6 +133,8 @@ def compute(track: PoseTrack) -> dict:
     e_h = _angle(_p(track, ah, f"{side}_shoulder"), _p(track, ah, f"{side}_elbow"), _p(track, ah, f"{side}_wrist"))
     e_r = _angle(_p(track, r, f"{side}_shoulder"), _p(track, r, f"{side}_elbow"), _p(track, r, f"{side}_wrist"))
     ext = max(0.0, e_r - e_h) if not (np.isnan(e_r) or np.isnan(e_h)) else float("nan")
+    if not np.isnan(ext) and ext > 35:
+        ext = float("nan")   # beyond what 2D video can measure reliably: report as not measured
     if np.isnan(ext):
         s = 50.0
     elif ext <= RULES["elbow_ok"]:

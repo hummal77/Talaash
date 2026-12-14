@@ -37,13 +37,14 @@ def health():
     return {"status": "ok", "supabase": supa.enabled()}
 
 
-def _run(path: str, name: str, age):
+def _run(path: str, name: str, age, arm=None):
     with _cpu:
-        return analyze_video(path, name, age)
+        return analyze_video(path, name, age, arm)
 
 
 @app.post("/analyze")
-async def analyze(video: UploadFile = File(...), name: str = Form(""), age: int | None = Form(None)):
+async def analyze(video: UploadFile = File(...), name: str = Form(""), age: int | None = Form(None),
+                  arm: str | None = Form(None)):
     data = await video.read()
     if len(data) > MAX_MB * 1024 * 1024:
         raise HTTPException(413, f"Video is larger than {MAX_MB} MB.")
@@ -52,7 +53,7 @@ async def analyze(video: UploadFile = File(...), name: str = Form(""), age: int 
         f.write(data)
         path = f.name
     try:
-        return _run(path, name, age)
+        return _run(path, name, age, arm)
     except VideoError as e:
         raise HTTPException(422, str(e))
     finally:
@@ -70,7 +71,7 @@ def _process(analysis_id: str):
         profile = supa.get_profile(row["player_id"]) or {}
         path = supa.download_video(row["video_path"])
         supa.update_analysis(analysis_id, {"status": "processing", "stage": "measuring"})
-        result = _run(path, profile.get("full_name", "").split(" ")[0], profile.get("age"))
+        result = _run(path, profile.get("full_name", "").split(" ")[0], profile.get("age"), profile.get("bowling_arm"))
         img_b64 = result.pop("release_image_b64")
         image_path = supa.upload_image(row["player_id"], analysis_id, img_b64)
         supa.update_analysis(analysis_id, {
