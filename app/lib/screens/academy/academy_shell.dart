@@ -41,7 +41,7 @@ class _AcademyShellState extends State<AcademyShell> {
             selectedIndex: _tab,
             onDestinationSelected: (i) => setState(() => _tab = i),
             labelType: NavigationRailLabelType.all,
-            backgroundColor: Brand.card,
+            backgroundColor: const Color(0x99111A2B),
             indicatorColor: Brand.greenSoft,
             leading: Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
@@ -66,13 +66,12 @@ class _AcademyShellState extends State<AcademyShell> {
       );
     }
     return Scaffold(
-      body: SafeArea(child: body),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        backgroundColor: Brand.card,
-        indicatorColor: Brand.greenSoft,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [for (final d in _dest) NavigationDestination(icon: Icon(d.$1), label: d.$2)],
+      extendBody: true,
+      body: SafeArea(bottom: false, child: body),
+      bottomNavigationBar: GlassNavBar(
+        index: _tab,
+        onTap: (i) => setState(() => _tab = i),
+        items: [for (final d in _dest) (d.$1, d.$2 == 'Talent map' ? 'Map' : d.$2)],
       ),
     );
   }
@@ -209,7 +208,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
               sliver: SliverGrid(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: cols,
@@ -285,7 +284,7 @@ class TalentMapPage extends StatelessWidget {
           const _Header('Talent map', 'Where the talent is. Tap a circle to see the player.'),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
                 child: Stack(children: [
@@ -331,7 +330,7 @@ class TalentMapPage extends StatelessWidget {
                     top: 12,
                     child: Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(color: Brand.card, borderRadius: BorderRadius.circular(14)),
+                      decoration: BoxDecoration(color: const Color(0xE6111A2B), borderRadius: BorderRadius.circular(16), border: Border.all(color: Brand.line)),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         for (final t in const [(90, 'Exceptional 85+'), (75, 'High potential 70+'), (60, 'Promising 55+'), (40, 'Developing')])
                           Padding(
@@ -361,7 +360,7 @@ class TalentMapPage extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
-      backgroundColor: Brand.card,
+      backgroundColor: Brand.surface,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
@@ -408,7 +407,7 @@ class AcademyTrialsPage extends StatelessWidget {
       future: s.repo.sentTrials(),
       builder: (context, snap) {
         final trials = snap.data ?? const <Trial>[];
-        return ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+        return ListView(padding: const EdgeInsets.only(bottom: 120), children: [
           const _Header('Trials', 'Invite players to bowl a drill from home, then review it here.'),
           if (snap.connectionState == ConnectionState.waiting && trials.isEmpty)
             const Padding(padding: EdgeInsets.all(40), child: Center(child: BallLoader()))

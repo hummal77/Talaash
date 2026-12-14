@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -52,17 +53,192 @@ class AppCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final Color? color;
-  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(18), this.onTap, this.color});
+  final bool blur;
+  final Gradient? gradient;
+  const AppCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(20),
+    this.onTap,
+    this.color,
+    this.blur = false,
+    this.gradient,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: color ?? Brand.card,
-      borderRadius: BorderRadius.circular(22),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(padding: padding, child: child),
+    final radius = BorderRadius.circular(26);
+    Widget card = Material(
+      type: MaterialType.transparency,
+      child: Ink(
+        decoration: BoxDecoration(
+          color: gradient == null ? (color ?? Brand.card) : null,
+          gradient: gradient,
+          borderRadius: radius,
+          border: Border.all(color: Brand.line),
+        ),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+    if (blur) {
+      card = ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20), child: card),
+      );
+    }
+    return card;
+  }
+}
+
+/// Deep navy page with soft mint and gold glows. Wraps the whole app.
+class GlowBackground extends StatelessWidget {
+  final Widget child;
+  const GlowBackground({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget glow(Color c, double size) => IgnorePointer(
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(colors: [c, c.withValues(alpha: 0)]),
+            ),
+          ),
+        );
+    return Stack(children: [
+      const Positioned.fill(child: ColoredBox(color: Brand.bg)),
+      Positioned(top: -220, left: -120, child: glow(Brand.green.withValues(alpha: .07), 520)),
+      Positioned.fill(child: child),
+    ]);
+  }
+}
+
+/// Text painted with the mint-to-gold gradient.
+class GradientText extends StatelessWidget {
+  final String text;
+  final TextStyle? style;
+  final Gradient gradient;
+  const GradientText(this.text, {super.key, this.style, this.gradient = Brand.accentGradient});
+  @override
+  Widget build(BuildContext context) => Text(text, style: style);
+}
+
+/// Main call-to-action with the mint-to-gold gradient.
+class GradientButton extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback? onPressed;
+  const GradientButton({super.key, required this.label, this.icon, this.onPressed});
+  @override
+  Widget build(BuildContext context) => Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          height: 58,
+          decoration: BoxDecoration(color: Brand.green, borderRadius: BorderRadius.circular(18)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onPressed,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              if (icon != null) ...[Icon(icon, color: Brand.onAccent, size: 22), const SizedBox(width: 10)],
+              Text(label, style: const TextStyle(color: Brand.onAccent, fontSize: 16.5, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Small uppercase label used above sections and hero numbers.
+class Kicker extends StatelessWidget {
+  final String text;
+  final Color color;
+  const Kicker(this.text, {super.key, this.color = Brand.muted});
+  @override
+  Widget build(BuildContext context) => Text(text.toUpperCase(),
+      style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 1.8));
+}
+
+/// Icon inside a soft tinted rounded square.
+class IconBadge extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final double size;
+  const IconBadge(this.icon, {super.key, this.color = Brand.green, this.size = 46});
+  @override
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .14),
+          borderRadius: BorderRadius.circular(size * .32),
+          border: Border.all(color: color.withValues(alpha: .25)),
+        ),
+        child: Icon(icon, color: color, size: size * .5),
+      );
+}
+
+/// Floating frosted-glass bottom navigation.
+class GlassNavBar extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onTap;
+  final List<(IconData, String)> items;
+  const GlassNavBar({super.key, required this.index, required this.onTap, required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: Container(
+            height: 68,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xB3111A2B),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(color: Brand.line),
+            ),
+            child: Row(children: [
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => onTap(i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeOutCubic,
+                      margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: i == index ? Brand.greenSoft : null,
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(items[i].$1, size: 21, color: i == index ? Brand.green : Brand.muted),
+                        if (i == index) ...[
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(items[i].$2,
+                                maxLines: 1,
+                                overflow: TextOverflow.fade,
+                                softWrap: false,
+                                style: const TextStyle(
+                                    color: Brand.green, fontWeight: FontWeight.w600, fontSize: 13.5)),
+                          ),
+                        ],
+                      ]),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+        ),
       ),
     );
   }
@@ -91,7 +267,7 @@ class ScoreRing extends StatelessWidget {
           child: Center(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(score == null ? '–' : v.round().toString(),
-                  style: TextStyle(fontSize: size * .3, fontWeight: FontWeight.w800, color: Brand.ink, height: 1)),
+                  style: TextStyle(fontSize: size * .3, fontWeight: FontWeight.w700, color: Brand.ink, height: 1, letterSpacing: -1)),
               if (caption != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -114,19 +290,26 @@ class _RingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final r = rect.deflate(stroke / 2);
+    final r = rect.deflate(stroke / 2 + 2);
     canvas.drawArc(r, 0, 2 * pi, false,
         Paint()
           ..color = Brand.line
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke);
+    final sweep = 2 * pi * value.clamp(0.0, 1.0).toDouble();
+    if (sweep <= 0) return;
+    final shader = SweepGradient(
+      colors: const [Brand.green, Color(0xFF9BEA6A), Brand.gold, Brand.green],
+      stops: const [0, .45, .8, 1],
+      transform: const GradientRotation(-pi / 2),
+    ).createShader(rect);
     canvas.drawArc(
         r,
         -pi / 2,
-        2 * pi * value.clamp(0, 1),
+        sweep,
         false,
         Paint()
-          ..color = color
+          ..shader = shader
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
           ..strokeWidth = stroke);
@@ -145,7 +328,9 @@ class Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(99)),
+        decoration: BoxDecoration(
+            color: color.withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(99)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (icon != null) ...[Icon(icon, size: 14, color: color), const SizedBox(width: 4)],
           Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12.5)),
@@ -187,7 +372,7 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 24, 4, 12),
         child: Row(children: [
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium)),
+          Expanded(child: Kicker(text)),
           if (trailing != null) trailing!,
         ]),
       );
@@ -315,7 +500,7 @@ void toast(BuildContext context, String message, {bool error = false}) {
 Future<void> infoSheet(BuildContext context, String title, String body) => showModalBottomSheet(
       context: context,
       showDragHandle: true,
-      backgroundColor: Brand.card,
+      backgroundColor: Brand.surface,
       builder: (_) => Padding(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

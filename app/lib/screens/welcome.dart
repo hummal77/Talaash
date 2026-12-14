@@ -43,7 +43,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
-      backgroundColor: Brand.card,
+      backgroundColor: Brand.surface,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Padding(
@@ -74,13 +74,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.9, -0.9),
-            radius: 1.3,
-            colors: [Color(0xFF1E2A0C), Brand.bg],
-          ),
-        ),
         child: SafeArea(
           child: MaxWidth(
             width: 520,
@@ -92,23 +85,16 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   GestureDetector(onLongPress: _demoSheet, child: const BallLoaderStatic()),
                   const SizedBox(width: 10),
                   const Text('Talaash',
-                      style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800, letterSpacing: .3)),
+                      style: TextStyle(color: Brand.ink, fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: -.3)),
                   const Spacer(),
                   if (!Config.hasSupabase)
                     const Pill('Demo mode', color: Brand.gold, icon: Icons.science_rounded),
                 ]),
                 const SizedBox(height: 36),
-                Text.rich(
-                  const TextSpan(children: [
-                    TextSpan(text: 'Every village has a '),
-                    TextSpan(text: 'star.', style: TextStyle(color: Brand.green)),
-                    TextSpan(text: '\nLet’s find yours.'),
-                  ]),
-                  style: text.displaySmall,
-                ),
+                Text('Every village\nhas a', style: text.displaySmall),
+                Text('star.', style: text.displaySmall!.copyWith(color: Brand.green)),
                 const SizedBox(height: 8),
-                Text('AI talent scouting for cricket, from your phone.',
-                    style: text.bodyLarge!.copyWith(color: Colors.white.withValues(alpha: .8))),
+                Text('AI talent scouting for cricket, from your phone.', style: text.bodyLarge),
                 Expanded(
                   child: PageView.builder(
                     controller: _page,
@@ -117,25 +103,23 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     itemBuilder: (_, i) {
                       final s = _slides[i];
                       return Center(
-                        child: Container(
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            color: Brand.card,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: Brand.line),
-                          ),
+                        child: AppCard(
+                          padding: const EdgeInsets.all(20),
                           child: Row(children: [
                             Container(
-                              padding: const EdgeInsets.all(14),
-                              decoration: const BoxDecoration(color: Brand.green, shape: BoxShape.circle),
-                              child: Icon(s.$1, color: Brand.onAccent, size: 28),
+                              width: 58,
+                              height: 58,
+                              decoration: BoxDecoration(color: Brand.greenSoft, borderRadius: BorderRadius.circular(16)),
+                              child: Icon(s.$1, color: Brand.green, size: 26),
                             ),
                             const SizedBox(width: 16),
                             Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                Text('${i + 1}. ${s.$2}', style: text.titleMedium!.copyWith(color: Colors.white)),
+                                Kicker('Step ${i + 1}', color: Brand.green),
                                 const SizedBox(height: 4),
-                                Text(s.$3, style: TextStyle(color: Colors.white.withValues(alpha: .85), height: 1.4)),
+                                Text(s.$2, style: text.titleMedium),
+                                const SizedBox(height: 4),
+                                Text(s.$3, style: text.bodySmall),
                               ]),
                             ),
                           ]),
@@ -152,7 +136,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       width: i == _index ? 22 : 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: i == _index ? Brand.green : Colors.white.withValues(alpha: .4),
+                        color: i == _index ? Brand.green : Brand.line,
                         borderRadius: BorderRadius.circular(99),
                       ),
                     ),
@@ -161,15 +145,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 if (_busy)
                   const Center(child: Padding(padding: EdgeInsets.all(14), child: BallLoader(size: 36)))
                 else ...[
-                  FilledButton.icon(
+                  GradientButton(
                     onPressed: () => _choose('player'),
-                    icon: const Icon(Icons.sports_cricket_rounded),
-                    label: const Text('I’m a player'),
+                    icon: Icons.sports_cricket_rounded,
+                    label: 'I’m a player',
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white, side: BorderSide(color: Colors.white.withValues(alpha: .5))),
                     onPressed: () => _choose('academy'),
                     icon: const Icon(Icons.school_rounded),
                     label: const Text('I’m an academy or coach'),
@@ -178,7 +160,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 TextButton(
                   onPressed: _demoSheet,
                   child: Text(Config.hasSupabase ? 'Just looking? Explore the demo' : 'Admin demo and other roles',
-                      style: TextStyle(color: Colors.white.withValues(alpha: .85))),
+                      style: const TextStyle(color: Brand.muted)),
                 ),
                 const SizedBox(height: 8),
               ]),

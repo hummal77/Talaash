@@ -31,6 +31,7 @@ class TalaashApp extends StatelessWidget {
       title: 'Talaash',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
+      builder: (context, child) => GlowBackground(child: child ?? const SizedBox()),
       home: const Root(),
     );
   }

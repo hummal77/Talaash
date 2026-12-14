@@ -26,18 +26,15 @@ class _PlayerShellState extends State<PlayerShell> {
       const PlayerProfile(),
     ];
     return Scaffold(
-      body: SafeArea(child: IndexedStack(index: _tab, children: pages)),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        backgroundColor: Brand.card,
-        indicatorColor: Brand.greenSoft,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-          NavigationDestination(
-              icon: Icon(Icons.emoji_events_outlined), selectedIcon: Icon(Icons.emoji_events_rounded), label: 'Trials'),
-          NavigationDestination(
-              icon: Icon(Icons.person_outline_rounded), selectedIcon: Icon(Icons.person_rounded), label: 'Profile'),
+      extendBody: true,
+      body: SafeArea(bottom: false, child: IndexedStack(index: _tab, children: pages)),
+      bottomNavigationBar: GlassNavBar(
+        index: _tab,
+        onTap: (i) => setState(() => _tab = i),
+        items: const [
+          (Icons.home_rounded, 'Home'),
+          (Icons.emoji_events_rounded, 'Trials'),
+          (Icons.person_rounded, 'Profile'),
         ],
       ),
     );
@@ -64,7 +61,7 @@ class PlayerHome extends StatelessWidget {
         return RefreshIndicator(
           onRefresh: () => s.refreshMe(),
           child: MaxWidth(
-            child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
+            child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 120), children: [
               Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -76,6 +73,15 @@ class PlayerHome extends StatelessWidget {
                   ]),
                 ),
                 if (s.repo.isDemo) const Pill('Demo', color: Brand.ok, icon: Icons.science_rounded),
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: const BoxDecoration(color: Brand.line, shape: BoxShape.circle),
+                  child: Container(
+                    decoration: const BoxDecoration(color: Brand.bg, shape: BoxShape.circle),
+                    child: Avatar(me.initials, size: 44),
+                  ),
+                ),
               ]),
               const SizedBox(height: 20),
               if (invites.isNotEmpty) ...[
@@ -141,21 +147,20 @@ class _ScoreHero extends StatelessWidget {
     final change = done.length >= 2 ? done.first.talentScore! - done.last.talentScore! : null;
     Widget stat(String value, String label, {Color? color}) => Expanded(
           child: Column(children: [
-            Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color ?? Brand.ink)),
+            Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: color ?? Brand.ink)),
             const SizedBox(height: 2),
             Text(label, style: Theme.of(context).textTheme.bodySmall),
           ]),
         );
     return AppCard(
-      padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+      padding: const EdgeInsets.fromLTRB(18, 24, 18, 18),
       onTap: latest == null
           ? null
           : () => Navigator.push(context, MaterialPageRoute(builder: (_) => ResultScreen(analysis: latest!))),
       child: Column(children: [
-        const Text('TALENT SCORE',
-            style: TextStyle(color: Brand.muted, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.4)),
-        const SizedBox(height: 14),
-        ScoreRing(score: best, size: 176, stroke: 13, caption: best == null ? 'record a video' : 'of 100'),
+        const Kicker('Talent score'),
+        const SizedBox(height: 16),
+        ScoreRing(score: best, size: 180, stroke: 11, caption: best == null ? 'record a video' : 'of 100'),
         const SizedBox(height: 14),
         best == null
             ? Text('Your first score is one video away', style: Theme.of(context).textTheme.bodySmall)
@@ -179,10 +184,11 @@ class _AnalyseCta extends StatelessWidget {
   const _AnalyseCta({required this.onTap});
   @override
   Widget build(BuildContext context) => Material(
-        color: Brand.green,
-        borderRadius: BorderRadius.circular(22),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: BoxDecoration(color: Brand.green, borderRadius: BorderRadius.circular(22)),
+          child: InkWell(
+          borderRadius: BorderRadius.circular(22),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -197,14 +203,15 @@ class _AnalyseCta extends StatelessWidget {
               const Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Analyse a delivery',
-                      style: TextStyle(color: Brand.onAccent, fontSize: 17, fontWeight: FontWeight.w800)),
+                      style: TextStyle(color: Brand.onAccent, fontSize: 18, fontWeight: FontWeight.w700)),
                   SizedBox(height: 2),
-                  Text('15 seconds, filmed side-on', style: TextStyle(color: Color(0xAA0B0F14), fontSize: 13)),
+                  Text('15 seconds, filmed side-on', style: TextStyle(color: Color(0xB304140D), fontSize: 13.5)),
                 ]),
               ),
               const Icon(Icons.arrow_forward_rounded, color: Brand.onAccent),
             ]),
           ),
+        ),
         ),
       );
 }
@@ -269,7 +276,7 @@ class PlayerTrials extends StatelessWidget {
       builder: (context, snap) {
         final trials = snap.data ?? const <Trial>[];
         return MaxWidth(
-          child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 120), children: [
             Text('Trials', style: text.headlineSmall),
             const SizedBox(height: 4),
             Text('Academies invite you here. Upload the drill they ask for, from home.', style: text.bodySmall),
@@ -412,7 +419,7 @@ class PlayerProfile extends StatelessWidget {
           subtitle: Text(v, style: text.titleMedium),
         );
     return MaxWidth(
-      child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
+      child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 120), children: [
         Center(child: Avatar(me.initials, size: 84)),
         const SizedBox(height: 12),
         Center(child: Text(me.fullName, style: text.headlineSmall)),

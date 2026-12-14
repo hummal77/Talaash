@@ -41,17 +41,14 @@ class _ResultScreenState extends State<ResultScreen> {
             if (widget.celebrate)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10, top: 4),
-                child: Text(r.talentScore >= 70 ? 'BRILLIANT DELIVERY' : 'YOUR REPORT IS READY',
-                    style: const TextStyle(
-                        color: Brand.green, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4)),
+                child: Kicker(r.talentScore >= 70 ? 'Brilliant delivery' : 'Your report is ready', color: Brand.green),
               ),
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: r.talentScore.toDouble()),
                 duration: const Duration(milliseconds: 1300),
                 curve: Curves.easeOutCubic,
-                builder: (_, v, __) => Text('${v.round()}',
-                    style: text.displayLarge!.copyWith(color: Brand.forScore(r.talentScore))),
+                builder: (_, v, __) => Text('${v.round()}', style: text.displayLarge),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -153,7 +150,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 ]),
                 const Spacer(),
                 Text(s.score?.toString() ?? '–',
-                    style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: s.measured ? Brand.forStatus(s.status) : Brand.muted, height: 1)),
+                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, color: s.measured ? Brand.forStatus(s.status) : Brand.muted, height: 1)),
                 const SizedBox(height: 4),
                 Text(s.display, style: text.bodySmall, maxLines: 1),
                 const SizedBox(height: 8),
